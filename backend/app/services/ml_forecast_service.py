@@ -577,7 +577,15 @@ def predict_with_model(
     pred_rows = _build_prediction_features(db, target_date, area, price_overrides=price_overrides)
     if pred_rows is None:
         return _NULL_RESPONSE
+    return predict_from_rows(models, pred_rows, area)
 
+
+def predict_from_rows(models: dict, pred_rows: list[dict], area: str = "SE3", *, with_shap: bool = True) -> dict:
+    """Run the model on prebuilt feature rows (bias, interval and optional SHAP included).
+
+    Split out of predict_with_model so callers can alter feature values
+    (e.g. hindsight weather replay) without touching the feature builder.
+    """
     X_pred = np.array([[r.get(col) for col in FEATURE_COLS] for r in pred_rows], dtype=object)
     X_pred = np.where(X_pred == None, np.nan, X_pred).astype(np.float64)  # noqa: E711
 
@@ -612,11 +620,12 @@ def predict_with_model(
         )
 
     # SHAP explanations (point model only)
-    try:
-        explanations = _compute_shap_explanations(point_model, X_pred)
-    except Exception:
-        logger.warning("SHAP computation failed, skipping explanations", exc_info=True)
-        explanations = None
+    explanations = None
+    if with_shap:
+        try:
+            explanations = _compute_shap_explanations(point_model, X_pred)
+        except Exception:
+            logger.warning("SHAP computation failed, skipping explanations", exc_info=True)
 
     valid = [(s["low_sek_kwh"], s["avg_sek_kwh"], s["high_sek_kwh"]) for s in slots]
     result = {
