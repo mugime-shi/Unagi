@@ -17,11 +17,14 @@ interface UseCoverageReturn {
 export function useCoverage(
   area: Area = "SE3",
   days: number = 30,
+  enabled: boolean = true,
 ): UseCoverageReturn {
   const { key: refreshKey } = useRefresh();
-  return useAsyncResource<CoverageData>(`${area}|${days}|${refreshKey}`, () =>
-    fetchJson<CoverageData>(
-      `/api/v1/prices/forecast/accuracy/coverage?area=${area}&days=${days}`,
-    ),
+  return useAsyncResource<CoverageData>(
+    enabled ? `${area}|${days}|${refreshKey}` : null,
+    () =>
+      fetchJson<CoverageData>(
+        `/api/v1/prices/forecast/accuracy/coverage?area=${area}&days=${days}`,
+      ),
   );
 }

@@ -7,6 +7,8 @@ import { useAllZonePrices } from "../hooks/useAllZonePrices";
 import { useWeeklyForecast } from "../hooks/useWeeklyForecast";
 import { useForecastAccuracy } from "../hooks/useForecastAccuracy";
 import { useCoverage } from "../hooks/useCoverage";
+import { useFirstWaveDone } from "../hooks/useFirstWaveDone";
+import { markFirstWaveDone } from "../utils/loadPhase";
 import { useChartColors } from "../hooks/useChartColors";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { UpdateBadge } from "./UpdateBadge";
@@ -111,14 +113,22 @@ export function Overview({
 
   // Next-7-days forecast + track record. Area-selectable (SE3 default); the
   // backend has forecasts for all four zones. Overview only mounts on its own
-  // layer, so these fetch only while the Overview is shown.
+  // layer, so these fetch only while the Overview is shown. They are second-wave
+  // requests: they start once the map/generation requests have settled.
+  const firstWaveDone = useFirstWaveDone();
+  const firstWaveSettled = !nat24hLoading && !priceLoading;
+  useEffect(() => {
+    if (firstWaveSettled) markFirstWaveDone();
+  }, [firstWaveSettled]);
   const [weeklyArea, setWeeklyArea] = useState<Area>("SE3");
-  const { data: weekly, loading: weeklyLoading } = useWeeklyForecast(
+  const { data: weekly, loading: weeklyFetching } = useWeeklyForecast(
     weeklyArea,
-    true,
+    firstWaveDone,
   );
-  const { data: accuracy } = useForecastAccuracy(weeklyArea, 28);
-  const { data: coverage } = useCoverage(weeklyArea, 30);
+  // While gated the section shows its normal loading state, not "no data"
+  const weeklyLoading = weeklyFetching || !firstWaveDone;
+  const { data: accuracy } = useForecastAccuracy(weeklyArea, 28, firstWaveDone);
+  const { data: coverage } = useCoverage(weeklyArea, 30, firstWaveDone);
   const d1Mae = accuracy?.models?.lgbm?.mae_sek_kwh ?? null; // d+1 MAE (SEK/kWh)
   const baseMae = accuracy?.models?.same_weekday_avg?.mae_sek_kwh ?? null;
 
