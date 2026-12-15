@@ -26,6 +26,7 @@ import { TodaysDrivers } from "./components/TodaysDrivers";
 import { ShapNarrative } from "./components/ShapNarrative";
 import { dateWithWeekday, formatPrice, PRICE_UNIT } from "./utils/formatters";
 import { addDaysISO, stockholmDateISO } from "./utils/stockholmDate";
+import { useFirstWaveDone } from "./hooks/useFirstWaveDone";
 import { trackEngagement, trackEvent, trackVisit } from "./utils/track";
 import type {
   Area,
@@ -103,9 +104,10 @@ function AppInner() {
   // Sub-tab PriceHistory mounts with (Overview's "Trends →" link opens "generation")
   const [trendsView, setTrendsView] = useState<TrendsView>("history");
 
+  const firstWaveDone = useFirstWaveDone();
   useEffect(() => {
-    trackVisit();
-  }, []);
+    if (firstWaveDone) trackVisit();
+  }, [firstWaveDone]);
   useEffect(() => trackEngagement(), []);
   useEffect(() => {
     trackEvent("layer_view", layer);
@@ -128,13 +130,19 @@ function AppInner() {
   const isFutureDate: boolean = forecastDate > tomorrowISO();
 
   // ── Today data ──
+  // Only the Prices layer shows these; elsewhere they are second-wave prefetches
+  // (after the Overview's own requests) so the Prices tab still opens instantly.
+  const todayEnabled = layer === "prices" || firstWaveDone;
   const {
     data: todayData,
     loading: todayLoading,
     error: todayError,
-  } = usePrices("today", area);
-  const { data: balancing } = useBalancing(todayISO(), area);
-  const { data: generation } = useGeneration(area);
+  } = usePrices(todayEnabled ? "today" : null, area);
+  const { data: balancing } = useBalancing(
+    todayEnabled ? todayISO() : null,
+    area,
+  );
+  const { data: generation } = useGeneration(area, todayEnabled);
 
   // ── Tomorrow tab data ──
   // Tomorrow prices via usePrices; past dates via useDatePrices

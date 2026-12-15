@@ -10,9 +10,16 @@ interface UseGenerationReturn {
   error: Error | null;
 }
 
-export function useGeneration(area: Area = "SE3"): UseGenerationReturn {
+export function useGeneration(
+  area: Area = "SE3",
+  enabled: boolean = true,
+): UseGenerationReturn {
   const { key: refreshKey } = useRefresh();
-  return useAsyncResource<GenerationResponse>(`${area}|${refreshKey}`, () =>
-    fetchJson<GenerationResponse>(`${API_BASE}/generation/today?area=${area}`),
+  return useAsyncResource<GenerationResponse>(
+    enabled ? `${area}|${refreshKey}` : null,
+    () =>
+      fetchJson<GenerationResponse>(
+        `${API_BASE}/generation/today?area=${area}`,
+      ),
   );
 }
