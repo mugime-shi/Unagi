@@ -127,7 +127,7 @@ export function PriceHistory({
     <button
       key={id}
       onClick={() => setTab(id)}
-      className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+      className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
         tab === id
           ? "bg-surface-tertiary text-content-primary"
           : "text-content-muted hover:text-content-secondary"
@@ -138,18 +138,18 @@ export function PriceHistory({
   );
 
   const subNav = (
-    <div className="flex items-center justify-between">
-      <div className="flex gap-1">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="flex flex-wrap gap-1">
         {tabBtn("history", "Daily")}
         {tabBtn("zones", "Zone Comparison")}
         {tabBtn("generation", "Generation")}
       </div>
-      <div className="flex gap-1">
+      <div className="flex gap-1 ml-auto">
         {RANGES.map(({ label, days: d }) => (
           <button
             key={d}
             onClick={() => setDays(d)}
-            className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
+            className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${
               days === d
                 ? "bg-surface-tertiary text-content-primary"
                 : "text-content-faint hover:text-content-secondary"
