@@ -13,6 +13,7 @@ OUT=./export_out
 MODEL=lgbm
 THRESHOLD=0.35
 END=""
+SOURCE=archive
 FROM=""
 TO=""
 
@@ -29,6 +30,7 @@ parse_flags() {
             --model)      MODEL="$2";      shift 2 ;;
             --threshold)  THRESHOLD="$2";  shift 2 ;;
             --end)        END="$2";        shift 2 ;;
+            --source)     SOURCE="$2";     shift 2 ;;
             --from)       FROM="$2";       shift 2 ;;
             --to)         TO="$2";         shift 2 ;;
             *) echo "Unknown flag: $1" >&2; exit 1 ;;
@@ -150,6 +152,17 @@ cmd_story() {
     python -m scripts.story_report --days "$DAYS" ${END:+--end "$END"}
 }
 
+cmd_hindsight() {
+    # Script defaults (90 days, end = today-7, no JSON) apply unless the flag is given.
+    local raw_args=" $* "
+    parse_flags "$@"
+    local extra=()
+    [[ "$raw_args" == *" --days "* ]] && extra+=(--days "$DAYS")
+    [[ "$raw_args" == *" --out "* ]] && extra+=(--out "$OUT")
+    [[ -n "$END" ]] && extra+=(--end "$END")
+    python -m scripts.hindsight_weather --area "$AREA" --source "$SOURCE" ${extra[@]+"${extra[@]}"}
+}
+
 cmd_smoke() {
     python scripts/fetch_prices_smoke.py
 }
@@ -221,6 +234,8 @@ ML:
 Diagnostics:
   usage [--days N]              Visits, 7-day return rate, referrers, tab usage
   story [--days N] [--end D]    Replay the today-story headline per day (rotation check)
+  hindsight [--days N] [--area A|all] [--end D] [--source archive|day0] [--out DIR]
+                                Replay d+1 with observed weather (same model); MAE drop = weather input error
   smoke                         ENTSO-E API connectivity check
   test                          Run pytest suite
 
@@ -238,6 +253,7 @@ Flags:
   --horizon H   Max forecast horizon (default: 3, backtest-horizon only)
   --train-days T Training window days (default: 270, backtest-horizon only)
   --model M     Model name for report (default: lgbm)
+  --source S    Observed weather source: archive|day0 (default: archive, hindsight only)
   --threshold T Volatile-day threshold, baseline daily MAE (default: 0.35, report only)
 EOF
 }
@@ -268,6 +284,7 @@ case "$command" in
     publish)        cmd_publish ;;
     usage)          cmd_usage "$@" ;;
     story)          cmd_story "$@" ;;
+    hindsight)      cmd_hindsight "$@" ;;
     smoke)          cmd_smoke ;;
     test)           cmd_test "$@" ;;
     lambda-backfill) cmd_lambda_backfill "$@" ;;
